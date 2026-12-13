@@ -61,6 +61,9 @@ DeclareHook(clientInstance_Update, __int64, void *This,
   using func_t = void *(*)(void *);
   static uintptr_t adrr = FindSignatures(
       // ClientInstance::getResourcePackManager
+      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15",
+      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 FF",
+      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ?",
       // 1.26.30
       "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 56 48 83 EC ? 48 89 D6 48 8B 89 ? ? ? ? 48 8B 01",
       // 1.26.20
@@ -172,6 +175,7 @@ void initMCHooks() {
              // 1.26.30 / 1.26.40+ (fixed 56 56 typo, wildcarding stack init, retaining unique 48 89 D6 41 0F 10)
              "55 41 57 41 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? ? ? ? ? ? ? ? ? 48 89 D6 41 0F 10",
              "55 41 57 41 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 85 ? ? ? ? ? ? ? ? 48 89 D6 41 0F 10 00",
+             "48 89 5C 24 ? 48 89 74 24 ? 48 89 7C 24 ? 55 41 56 41 57 48 8D AC 24 ? ? ? ? 48 81 EC ? ? ? ? 41 0F 10",
              // 1.26.20 / 1.26.0
              "55 56 48 83 EC ? 48 8D 6C 24 ? 48 C7 45 ? ? ? ? ? 48 89 D6 48 8D 4D ? 4C 89 45 ? 4C 89 C2 E8 ? ? ? ? 48 8D 55 ? 48 89 F1 E8 ? ? ? ? 48 8B 4D ? E8 ? ? ? ? 48 89 F0 48 83 C4 ? 5E 5D C3 66 66 2E 0F 1F 84 00 ? ? ? ? 48 89 54 24 ? 55 56 48 83 EC ? 48 8D 6A ? 48 8B 4D ? E8 ? ? ? ? 90 48 83 C4 ? 5E 5D C3 55 56",
              "40 53 48 83 EC ? 41 0F 10 00 48 8B DA 48 8D 54 24 ? 48 8B CB 0F "
@@ -204,13 +208,14 @@ void initMCHooks() {
 
   TrySigHook(RayTracingResourcesConstructor,
              // 1.26.20+ (fixed duplicate 56 56 typo to 55 41 56 57 53)
+             "55 41 56 57 53 48 83 EC ? 48 8D 6C 24 ? 0F 29",
              "55 41 56 57 53 48 83 EC ? 48 8D 6C 24 ? 0F 29 75",
              "55 41 56 57 53 48 83 EC ? 48 8D 6C 24 ? 0F 29 75 ? 48 C7 45 ? ? ? ? ? 4C 89 CF 89 D3",
              // 1.21.100
-             "48 89 5C 24 ? 48 89 6C 24 ? 56 57 41 56 48 83 EC 50 0F 29 74 24 "
-             "? 48 8B 05 ? ? ? ? 48 33 C4 48 89 44 24 ? 4D 8B F1");
+             "48 89 5C 24 ? 48 89 6C 24 ? 56 57 41 56 48 83 EC ? 0F 29");
 
   TrySigHook(RayTracingResourcesConstrucstor,
+             "48 89 5C 24 ? 48 89 74 24 ? 48 89 4C 24 ? 57 48 83 EC",
              // 1.21.100
              "48 89 5C 24 ? 48 89 74 24 ? 48 89 4C 24 ? 57 48 83 EC 20 48 8B "
              "F9 33 F6 48 89 31 48 89 71 ? C7 41");
