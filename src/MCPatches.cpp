@@ -106,8 +106,12 @@ void initMCPatches() {
 
   // Fix rendering issues on some NVIDIA GPUs
   // dragon::bgfximpl::toSamplerFlags
-  if (auto ptr = FindSignature("0D ? ? ? ? 80 79 ? ? 0F 44 C2"); ptr) {
-    // 1.26.20
+  uint8_t *ptr = FindSignature("0D ? ? ? ? 80 79 ? ? 0F 44 C2");
+  if (!ptr) ptr = FindSignature("0D ? ? ? ? 80 ? ? ? 0F 44");
+  if (!ptr) ptr = FindSignature("0D ? ? ? ? 80 78 ? ? 0F 44");
+
+  if (ptr) {
+    // 1.26.20+
     ScopedVP(ptr, 13, PAGE_READWRITE);
     ptr[4] = 0;
   } else {
