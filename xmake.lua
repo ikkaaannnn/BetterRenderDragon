@@ -4,7 +4,6 @@ if is_plat("windows") then
     add_requires("minhook master")
     add_requires("libhat master")
     add_requires("safetyhook main")
-    add_requires("kiero master")
     add_requires("imgui v1.92.4-docking", {configs = {dx11 = true, dx12 = true, win32 = true}})
     add_requires("memorymodulepp")
     set_runtimes("MD")
@@ -32,14 +31,24 @@ target("BetterRenderDragon")
     set_strip("all")
     set_languages("c++23")
     set_exceptions("none")
+
+    on_load(function (target)
+        if not os.isdir("lib/kiero-src") then
+            os.exec("git clone https://github.com/BasedInc/kiero.git lib/kiero-src")
+        end
+    end)
+
     add_headerfiles("src/(**.h)")
     add_includedirs("./src")
     add_includedirs("./include")
+    add_includedirs("lib/kiero-src/include")
     add_files("src/**.cpp", "resources/Resources.rc")
+    add_files("lib/kiero-src/src/kiero.cpp")
+    add_files("lib/kiero-src/src/hook/kiero_safetyhook.cpp")
     set_symbols("debug")
     if is_plat("windows") then
         add_linkdirs("lib")
-        add_packages("memorymodulepp", "cpr", "detours", "fmt", "ctre", "magic_enum", "imgui", "nlohmann_json", "entt", "glm", "gsl", "rapidjson", "type_safe", "expected-lite", "minhook", "libhat", "safetyhook", "kiero")
+        add_packages("memorymodulepp", "cpr", "detours", "fmt", "ctre", "magic_enum", "imgui", "nlohmann_json", "entt", "glm", "gsl", "rapidjson", "type_safe", "expected-lite", "minhook", "libhat", "safetyhook")
         remove_files("src/api/memory/android/**.cpp", "src/api/memory/android/**.h")
         add_cxflags("/utf-8", "/EHa")
         add_links("ntdll", "userenv", "materialbin", "windowsapp", "d3d11", "d3d12", "dxgi", "d2d1")
