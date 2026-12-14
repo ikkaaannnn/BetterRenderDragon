@@ -25,6 +25,10 @@ static const char *RtLevelCullerNames[] = {"None", "Perspective", "Invalid"};
 static const char *RtFrustumCullerNames[] = {"Perspective", "Raytracing"};
 extern bgfx::RayTracingFeatureConfiguration *gRayTracingFeatureConfiguration;
 void DrawRayTracingDebugWindow(bool *p_open) {
+  if (!gRayTracingFeatureConfiguration) {
+    if (p_open) *p_open = false;
+    return;
+  }
   if (!ImGui::Begin("RayTracing Debug", p_open)) {
     ImGui::End();
     return;

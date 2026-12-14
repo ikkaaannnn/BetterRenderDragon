@@ -196,13 +196,16 @@ HRESULT resizeBuffers1Hook(IDXGISwapChain *swapChain, UINT bufferCount, UINT wid
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-LONG_PTR wndProcO;
+LONG_PTR wndProcO = 0;
 LRESULT wndProcHook(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
 
     if (ImGui_ImplWin32_WndProcHandler(hWnd, uMsg, wParam, lParam))
         return true;
 
-    return CallWindowProc(reinterpret_cast<WNDPROC>(wndProcO), hWnd, uMsg, wParam, lParam);
+    if (wndProcO) {
+        return CallWindowProc(reinterpret_cast<WNDPROC>(wndProcO), hWnd, uMsg, wParam, lParam);
+    }
+    return DefWindowProc(hWnd, uMsg, wParam, lParam);
 };
 
 DeclareHook(Mouse,void, void *a1, void *a2, void *a3, void *a4) {
@@ -212,18 +215,26 @@ DeclareHook(Mouse,void, void *a1, void *a2, void *a3, void *a4) {
       return;
     }
   }
-  return original(a1, a2, a3, a4);
+  if (_Hook_Mouse::_original) {
+    return original(a1, a2, a3, a4);
+  }
 }
 
 void initImGuiHooks() {
     window = FindWindowA("Bedrock", "Minecraft");
+    if (!window) {
+        window = FindWindowW(L"ApplicationFrameWindow", L"Minecraft");
+    }
+    if (!window) {
+        window = GetActiveWindow();
+    }
 
     if (!window) {
         Logger::log("Failed to get window");
+    } else {
+        wndProcO = SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&wndProcHook));
+        Logger::log("Hooked WndProc");
     }
-
-    wndProcO = SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&wndProcHook));
-    Logger::log("Hooked WndProc");
 
     if (kiero::init(kiero::RenderType::Auto) == kiero::Status::Success) {
         auto renderType = kiero::getRenderType();
