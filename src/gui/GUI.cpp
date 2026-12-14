@@ -141,7 +141,6 @@ void updateImGui() {
 	static bool showDemo = false;
 	static bool showModuleManager = false;
 	static bool showCredits = false;
-	static bool showRayTracingDebugger = false;
 	static bool showDeferGUI = false;
 
 	bool resetLayout = false;
@@ -167,9 +166,6 @@ void updateImGui() {
 					if (ImGui::MenuItem("Open Module Manager")) {
 						showModuleManager = true;
 						moduleManagerRequestFocus = true;
-					}
-					if (ImGui::MenuItem("Open RayTracing Debugger")) {
-						showRayTracingDebugger = true;
 					}
 					if (ImGui::MenuItem("Open Deferred Shading Debugger")) {
 						showDeferGUI = true;
@@ -342,10 +338,6 @@ void updateImGui() {
 				}
 			}
 			ImGui::End();
-		}
-
-		if (showRayTracingDebugger) {
-			DrawRayTracingDebugWindow(&showRayTracingDebugger);
 		}
 
 		if (showDeferGUI) {

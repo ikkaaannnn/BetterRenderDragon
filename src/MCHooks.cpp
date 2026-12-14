@@ -17,16 +17,13 @@
 #include "api/memory/HookAPI.hpp"
 #include <iostream>
 
-void *resourcePackManager;
-
-bgfx::RayTracingFeatureConfiguration *gRayTracingFeatureConfiguration = nullptr;
-
+void *resourcePackManager = nullptr;
 dragon::framerenderer::DeferredShadingParameters *gDeferredParams = nullptr;
 
 typedef bool (*PFN_ResourcePackManager_load)(void *This,
                                              const ResourceLocation &location,
                                              std::string &resourceStream);
-PFN_ResourcePackManager_load ResourcePackManager_load;
+PFN_ResourcePackManager_load ResourcePackManager_load = nullptr;
 
 DeclareHook(readFile, std::string*, void *This, void *retstr,
             Core::PathView *path) {
@@ -126,26 +123,6 @@ DeclareHook(HOOK1, bool, int64_t a1) {
   return original(a1);
 }
 
-// RayTracingFeatureConfiguration
-DeclareHook(RayTracingResourcesConstructor, void,
-            bgfx::RayTracingFeatureConfiguration *_this, bool rtxOn,
-            void *dlssOptions, void *screenResolution, float renderScale,
-            void *onResolutionChangedCallback, void *debugModeInfo) {
-  gRayTracingFeatureConfiguration = _this;
-
-  original(_this, rtxOn, dlssOptions, screenResolution, renderScale,
-           onResolutionChangedCallback, debugModeInfo);
-}
-
-DeclareHook(RayTracingResourcesConstrucstor, void, void *_this) {
-  original(_this);
-  if (!gDeferredParams && _this) {
-    gDeferredParams =
-        (dragon::framerenderer::DeferredShadingParameters *)((int64_t)_this +
-                                                             176);
-  }
-}
-
 void initMCHooks() {
 
   reloadMaterial =
@@ -209,18 +186,4 @@ void initMCHooks() {
              // 1.21.100
              "80 79 ? ? 75 ? 80 79 ? ? 74 ? B0 01 C3 32 C0 C3 CC CC CC CC CC "
              "CC CC CC CC CC CC CC CC CC 88 51 ? C3");
-
-  TrySigHook(RayTracingResourcesConstructor,
-             // 1.26.20+ (fixed duplicate 56 56 typo to 55 41 56 57 53)
-             "55 41 56 57 53 48 83 EC ? 48 8D 6C 24 ? 0F 29",
-             "55 41 56 57 53 48 83 EC ? 48 8D 6C 24 ? 0F 29 75",
-             "55 41 56 57 53 48 83 EC ? 48 8D 6C 24 ? 0F 29 75 ? 48 C7 45 ? ? ? ? ? 4C 89 CF 89 D3",
-             // 1.21.100
-             "48 89 5C 24 ? 48 89 6C 24 ? 56 57 41 56 48 83 EC ? 0F 29");
-
-  TrySigHook(RayTracingResourcesConstrucstor,
-             "48 89 5C 24 ? 48 89 74 24 ? 48 89 4C 24 ? 57 48 83 EC",
-             // 1.21.100
-             "48 89 5C 24 ? 48 89 74 24 ? 48 89 4C 24 ? 57 48 83 EC 20 48 8B "
-             "F9 33 F6 48 89 31 48 89 71 ? C7 41");
 }
