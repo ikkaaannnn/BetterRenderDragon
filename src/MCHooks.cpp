@@ -55,27 +55,27 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
 
 DeclareHook(clientInstance_Update, __int64, void *This,
             unsigned __int8 isInitFinished) {
-  using func_t = void *(*)(void *);
-  static uintptr_t adrr = FindSignatures(
-      // ClientInstance::getResourcePackManager
-      "48 8B 89 A0 01 00 00 48 8B 01 48 8B 80 A0 00 00 00 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 48 8B 89 A0 01 00 00 48 8B 01 48 8B 80 A8 00 00 00",
-      // 1.26.70 / 1.26.30 (wildcarding padding bytes)
-      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 ? ? ? ? ? 48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2",
-      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2",
-      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15");
-
-  if (adrr && !resourcePackManager && This) {
-    auto func = reinterpret_cast<func_t>(adrr);
-    if (func) {
-      void* resMgr = func(This);
-      if (resMgr && !IsBadReadPtr(resMgr, sizeof(void*))) {
-        auto vptr = *reinterpret_cast<void***>(resMgr);
-        if (vptr && !IsBadReadPtr(vptr, sizeof(void*) * 8)) {
-          resourcePackManager = resMgr;
-          ResourcePackManager_load = reinterpret_cast<PFN_ResourcePackManager_load>(vptr[3]);
-          Logger::log("ResourcePackManager resolved: %p", resourcePackManager);
-        }
+  if (!resourcePackManager && This) {
+    void* resMgr = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(This) + 0x230);
+    if (!resMgr || IsBadReadPtr(resMgr, sizeof(void*))) {
+      resMgr = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(This) + 0x240);
+    }
+    if (resMgr && !IsBadReadPtr(resMgr, sizeof(void*))) {
+      auto vptr = *reinterpret_cast<void***>(resMgr);
+      if (vptr && !IsBadReadPtr(vptr, sizeof(void*) * 8)) {
+        resourcePackManager = resMgr;
+        Logger::log("ResourcePackManager resolved: %p", resourcePackManager);
       }
+    }
+  }
+
+  if (!ResourcePackManager_load) {
+    ResourcePackManager_load = (PFN_ResourcePackManager_load)FindSignatures(
+        "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 58 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 D0 00 00 00 FE FF FF FF 48 89 D6 4C",
+        "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? 01 00 48 8D AC 24 80 00 00 00 48 C7 85 ? ? 00 00 FE FF FF FF 48 89 D6 4C"
+    );
+    if (ResourcePackManager_load) {
+      Logger::log("ResourcePackManager_load resolved: %p", ResourcePackManager_load);
     }
   }
 
