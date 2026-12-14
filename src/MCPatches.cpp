@@ -90,30 +90,23 @@ void initMCPatches() {
 
   // Bypass VendorID check to support some Intel GPUs
   // bgfx::d3d12::RendererContextD3D12::init
-  if (auto ptr = FindSignature("81 BE ? ? ? ? ? ? ? ? 75 ? 48 C7 45" /*"81 BF ?? ?? 00 00 86 80 00 00"*/); ptr) {
-    // 1.19.40
-    ScopedVP(ptr, 10, PAGE_READWRITE);
-    ptr[6] = 0;
-    ptr[7] = 0;
-  } else if (ptr = FindSignature("81 BE ?? ?? 00 00 86 80 00 00"); ptr) {
-    // 1.20.0.23 preview
-    ScopedVP(ptr, 10, PAGE_READWRITE);
-    ptr[6] = 0;
-    ptr[7] = 0;
+  if (auto ptr = FindSignature("81 BE ? ? ? ? 86 80 00 00"); ptr) {
+    if (ptr[6] == 0x86 && ptr[7] == 0x80) {
+      ScopedVP(ptr, 10, PAGE_READWRITE);
+      ptr[6] = 0;
+      ptr[7] = 0;
+      Logger::log("Patched VendorID check");
+    }
   } else {
     Logger::log("Failed to patch bgfx::d3d12::RendererContextD3D12::init");
   }
 
   // Fix rendering issues on some NVIDIA GPUs
   // dragon::bgfximpl::toSamplerFlags
-  uint8_t *ptr = FindSignature("0D ? ? ? ? 80 79 ? ? 0F 44 C2");
-  if (!ptr) ptr = FindSignature("0D ? ? ? ? 80 ? ? ? 0F 44");
-  if (!ptr) ptr = FindSignature("0D ? ? ? ? 80 78 ? ? 0F 44");
-
-  if (ptr) {
-    // 1.26.20+
+  if (uint8_t *ptr = FindSignature("0D 00 00 00 08 80 79"); ptr) {
     ScopedVP(ptr, 13, PAGE_READWRITE);
     ptr[4] = 0;
+    Logger::log("Patched toSamplerFlags");
   } else {
     Logger::log("Failed to patch dragon::bgfximpl::toSamplerFlags");
   }

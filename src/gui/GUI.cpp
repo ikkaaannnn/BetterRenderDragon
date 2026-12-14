@@ -111,14 +111,18 @@ void initializeImGui(bool isDx12) {
 	SetupImGuiStyle();
 
 	HRSRC hResource = FindResource(Global::hModule, MAKEINTRESOURCE(101), "TTF");
-	HGLOBAL hMemory = LoadResource(Global::hModule, hResource);
-	void* pFontData = LockResource(hMemory);
-	DWORD fileSize = SizeofResource(Global::hModule, hResource);
-
-	ImFontConfig fontConfig;
-	fontConfig.FontDataOwnedByAtlas = false;
-
-	io.FontDefault = io.Fonts->AddFontFromMemoryTTF(pFontData, fileSize, 24.0f, &fontConfig);
+	if (hResource) {
+		HGLOBAL hMemory = LoadResource(Global::hModule, hResource);
+		if (hMemory) {
+			void* pFontData = LockResource(hMemory);
+			DWORD fileSize = SizeofResource(Global::hModule, hResource);
+			if (pFontData && fileSize > 0) {
+				ImFontConfig fontConfig;
+				fontConfig.FontDataOwnedByAtlas = false;
+				io.FontDefault = io.Fonts->AddFontFromMemoryTTF(pFontData, fileSize, 24.0f, &fontConfig);
+			}
+		}
+	}
 
 	io.IniFilename = nullptr;
 	// io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
