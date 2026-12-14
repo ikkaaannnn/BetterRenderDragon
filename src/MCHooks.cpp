@@ -58,6 +58,7 @@ DeclareHook(clientInstance_Update, __int64, void *This,
   using func_t = void *(*)(void *);
   static uintptr_t adrr = FindSignatures(
       // ClientInstance::getResourcePackManager
+      "48 8B 89 A0 01 00 00 48 8B 01 48 8B 80 A0 00 00 00 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 48 8B 89 A0 01 00 00 48 8B 01 48 8B 80 A8 00 00 00",
       // 1.26.70 / 1.26.30 (wildcarding padding bytes)
       "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 ? ? ? ? ? 48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2",
       "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2",
@@ -120,6 +121,7 @@ void initMCHooks() {
 
   reloadMaterial =
       (PFN_dragon_materials_BgfxFrameBuilder_reloadMaterial)FindSignatures(
+          "C6 81 ? ? ? ? 01 C3 CC CC CC CC CC CC CC CC 55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? 00 00 48 8D AC 24 80 00 00 00 0F 29 B5",
           // 1.26.30 / 1.26.20
           "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 0F 29 75",
           "C6 81 ? ? ? ? ? C3 CC CC CC CC CC CC CC CC 55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24",
@@ -133,6 +135,7 @@ void initMCHooks() {
   }
 
   TrySigHook(clientInstance_Update,
+             "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 45 ? FE FF FF FF 89 D3 48 89 CE 48 8D B9",
              // 1.26.70 / 1.26.30 / 1.26.40+ (wildcarding stack init, retaining unique 89 D3 48 89 CE)
              "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? ? ? ? ? ? ? ? ? 89 D3 48 89 CE",
              "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 85 ? ? ? ? ? ? ? ? 89 D3 48 89 CE 48 8B 01",
@@ -146,6 +149,7 @@ void initMCHooks() {
              "? ? 44 0F B6 FA 48 8B F9 33 DB");
 
   TrySigHook(readFile,
+             "55 41 56 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 0F 29 75 60 48 C7 45 ? FE FF FF FF 48 89 D7 48 89 CE 0F 57 C0",
              // 1.26.70 / 1.26.30 / 1.26.40+
              "55 41 57 41 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? ? ? ? ? ? ? ? ? 48 89 D6 41 0F 10",
              "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? ? ? ? ? ? ? ? ? 48 89 D6 41 0F 10",
@@ -156,6 +160,7 @@ void initMCHooks() {
              "40 53 48 83 EC ? 48 8B DA 48 8D 54 24");
 
   TrySigHook(mce_framebuilder_BgfxFrameBuilder_endFrame,
+             "55 56 57 48 83 EC ? 48 8D 6C 24 ? 48 C7 45 ? FE FF FF FF 8B 81 ? ? 00 00 85 C0",
              // 1.26.30 / 1.26.40+ (retaining 48 29 C4 48 8D AC 24)
              "55 41 57 41 56 41 55 41 54 56 57 53 B8 ? ? ? ? E8 ? ? ? ? 48 29 C4 48 8D AC 24",
              "55 41 57 41 56 41 55 41 54 56 57 53 B8 ? ? ? ? E8 ? ? ? ? 48 29 C4 48 8D AC 24 ? ? ? ? 44 0F 29 8D ? ? ? ? 44 0F 29 85 ? ? ? ? 0F 29 BD ? ? ? ? 0F 29 B5 ? ? ? ? 48 C7 85 ? ? ? ? ? ? ? ? 48 89 95 ? ? ? ? 48 89 8D",
@@ -173,6 +178,7 @@ void initMCHooks() {
              "? B8 10 1D 00 00");
 
   TrySigHook(HOOK1,
+             "80 79 ? ? 74 03 31 C0 C3 0F B6 41 ? C3 CC CC 88 51",
              // 1.26.20
              "80 79 ? ? 74 ? 31 C0 C3 0F B6 41 ? C3 CC CC 88 51",
              // 1.21.100

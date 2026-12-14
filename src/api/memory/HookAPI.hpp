@@ -85,13 +85,17 @@ inline uintptr_t FindSig(const std::string& signature) {
         return 0;
     }
 
-    const hat::scan_result result = hat::find_pattern(parsed.value(), ".text");
-    if (!result.has_result()) {
+    const auto results = hat::find_all_patterns(parsed.value(), ".text");
+    if (results.empty()) {
         Logger::log("failed to find signature %s", signature.c_str());
         return 0;
     }
+    if (results.size() > 1) {
+        Logger::log("signature matched %zu locations, skipping to prevent crash: %s", results.size(), signature.c_str());
+        return 0;
+    }
 
-    return reinterpret_cast<uintptr_t>(result.get());
+    return reinterpret_cast<uintptr_t>(results[0].get());
 }
 
 inline uintptr_t FindSigs(const std::initializer_list<std::string>& signatures) {
