@@ -29,19 +29,20 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
             Core::PathView *path) {
   std::string *result = original(This, retstr, path);
   if (brd::Options::materialBinLoaderEnabled && brd::Options::redirectShaders &&
-      resourcePackManager && ResourcePackManager_load && path) {
+      ResourcePackManager_load && path) {
     try {
       const std::string p = path->getUtf8CString();
       if (p.size() >= 13 && p.find("materials/") != std::string::npos &&
           strncmp(p.c_str() + p.size() - 13, ".material.bin", 13) == 0) {
 
+        void* packMgr = resourcePackManager ? resourcePackManager : This;
         std::string filename = p.substr(p.find_last_of('/') + 1);
         std::string binPath = "renderer/materials/" + filename;
         ResourceLocation location(binPath);
         std::string out;
 
         bool success =
-            ResourcePackManager_load(resourcePackManager, location, out);
+            ResourcePackManager_load(packMgr, location, out);
 
         if (success && !out.empty() && result) {
           result->assign(out);
@@ -50,7 +51,7 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
           std::string binPath2 = "materials/" + filename;
           ResourceLocation location2(binPath2);
           std::string out2;
-          if (ResourcePackManager_load(resourcePackManager, location2, out2) && !out2.empty() && result) {
+          if (ResourcePackManager_load(packMgr, location2, out2) && !out2.empty() && result) {
             result->assign(out2);
             Logger::log("Loaded %s", binPath2.c_str());
           }
