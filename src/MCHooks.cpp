@@ -32,7 +32,7 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
             Core::PathView *path) {
   std::string *result = original(This, retstr, path);
   if (brd::Options::materialBinLoaderEnabled && brd::Options::redirectShaders &&
-      resourcePackManager) {
+      resourcePackManager && ResourcePackManager_load && path) {
     const std::string p = path->getUtf8CString();
     if (p.find("data/renderer/materials/") != std::string::npos &&
         strncmp(p.c_str() + p.size() - 13, ".material.bin", 13) == 0) {
@@ -41,7 +41,6 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
           "renderer/materials/" + p.substr(p.find_last_of('/') + 1);
       ResourceLocation location(binPath);
       std::string out;
-      // Logger::log("ResourcePackManager::load path=%s", binPath.c_str());
 
       bool success =
           ResourcePackManager_load(resourcePackManager, location, out);
@@ -50,7 +49,6 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
         result->assign(out);
         Logger::log("Loaded %s", binPath.c_str());
       }
-      // Logger::log("ResourcePackManager::load ret=%d", success);
     }
   }
   return result;
@@ -77,12 +75,16 @@ DeclareHook(clientInstance_Update, __int64, void *This,
       "? ? ? ?"
       " 48 8B ? 48 83 C4 ? 5B C3 CC CC CC CC CC CC CC 48 83 EC");
 
-  if (adrr && !resourcePackManager) {
+  if (adrr && !resourcePackManager && This) {
     auto func = reinterpret_cast<func_t>(adrr);
     if (func) {
       resourcePackManager = func(This);
-      auto vptr = *reinterpret_cast<void***>(resourcePackManager);
-      ResourcePackManager_load = reinterpret_cast<PFN_ResourcePackManager_load>(vptr[3]);
+      if (resourcePackManager) {
+        auto vptr = *reinterpret_cast<void***>(resourcePackManager);
+        if (vptr && !IsBadReadPtr(vptr, sizeof(void*) * 4)) {
+          ResourcePackManager_load = reinterpret_cast<PFN_ResourcePackManager_load>(vptr[3]);
+        }
+      }
     }
   }
 
@@ -104,14 +106,16 @@ DeclareHook(mce_framebuilder_BgfxFrameBuilder_endFrame, void, uintptr_t This,
             uintptr_t frameBuilderContext) {
   if (brd::Options::reloadShadersAvailable && brd::Options::reloadShaders) {
     brd::Options::reloadShaders = false;
-    reloadMaterial(This);
+    if (reloadMaterial) {
+      reloadMaterial(This);
+    }
   }
   original(This, frameBuilderContext);
 }
 
 // 50/51 1.26
 DeclareHook(HOOK1, bool, int64_t a1) {
-  if (brd::Options::forceEnableVibrantVisuals) {
+  if (brd::Options::forceEnableVibrantVisuals && a1) {
     *(bool *)(a1 + 48) = 1;
     *(bool *)(a1 + 49) = 1;
     *(bool *)(a1 + 50) = 1;
@@ -135,7 +139,7 @@ DeclareHook(RayTracingResourcesConstructor, void,
 
 DeclareHook(RayTracingResourcesConstrucstor, void, void *_this) {
   original(_this);
-  if (!gDeferredParams) {
+  if (!gDeferredParams && _this) {
     gDeferredParams =
         (dragon::framerenderer::DeferredShadingParameters *)((int64_t)_this +
                                                              176);
