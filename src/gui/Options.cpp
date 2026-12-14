@@ -18,7 +18,7 @@ using nlohmann::json;
 namespace brd {
 // --- Option defs ---
 namespace Options {
-Option<bool> showImGui = true;
+Option<bool> showImGui = false;
 Option<bool> performanceEnabled = true;
 Option<bool> settingsEnabled = true;
 bool vanilla2DeferredAvailable = true;
