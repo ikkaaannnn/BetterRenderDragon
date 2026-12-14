@@ -30,23 +30,25 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
   std::string *result = original(This, retstr, path);
   if (brd::Options::materialBinLoaderEnabled && brd::Options::redirectShaders &&
       resourcePackManager && ResourcePackManager_load && path) {
-    const std::string p = path->getUtf8CString();
-    if (p.find("data/renderer/materials/") != std::string::npos &&
-        strncmp(p.c_str() + p.size() - 13, ".material.bin", 13) == 0) {
+    try {
+      const std::string p = path->getUtf8CString();
+      if (p.size() >= 13 && p.find("data/renderer/materials/") != std::string::npos &&
+          strncmp(p.c_str() + p.size() - 13, ".material.bin", 13) == 0) {
 
-      std::string binPath =
-          "renderer/materials/" + p.substr(p.find_last_of('/') + 1);
-      ResourceLocation location(binPath);
-      std::string out;
+        std::string binPath =
+            "renderer/materials/" + p.substr(p.find_last_of('/') + 1);
+        ResourceLocation location(binPath);
+        std::string out;
 
-      bool success =
-          ResourcePackManager_load(resourcePackManager, location, out);
+        bool success =
+            ResourcePackManager_load(resourcePackManager, location, out);
 
-      if (success && !out.empty()) {
-        result->assign(out);
-        Logger::log("Loaded %s", binPath.c_str());
+        if (success && !out.empty() && result) {
+          result->assign(out);
+          Logger::log("Loaded %s", binPath.c_str());
+        }
       }
-    }
+    } catch (...) {}
   }
   return result;
 }
@@ -56,30 +58,21 @@ DeclareHook(clientInstance_Update, __int64, void *This,
   using func_t = void *(*)(void *);
   static uintptr_t adrr = FindSignatures(
       // ClientInstance::getResourcePackManager
-      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15",
-      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 FF",
-      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ?",
-      // 1.26.30
-      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 56 48 83 EC ? 48 89 D6 48 8B 89 ? ? ? ? 48 8B 01",
-      // 1.26.20
-      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 56 48 83 EC ? 48 89 D6 48 8B 89 ? ? ? ? 48 8B 01",
-      // 1.21.120
-      "48 8B ? ? ? ? ? 48 8B ? 48 8B ? ? ? ? ? 48 FF ? ? ? ? ? CC CC CC CC CC "
-      "CC CC CC"
-      " 48 8B ? ? ? ? ? 48 8B ? 48 8B ? ? ? ? ? 48 FF ? ? ? ? ? CC CC CC CC CC "
-      "CC CC CC"
-      " 40 ? 48 83 EC ? 48 8B ? ? ? ? ? 48 8B ? 48 8B ? 48 8B ? ? ? ? ? FF 15 "
-      "? ? ? ?"
-      " 48 8B ? 48 83 C4 ? 5B C3 CC CC CC CC CC CC CC 48 83 EC");
+      // 1.26.70 / 1.26.30 (wildcarding padding bytes)
+      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 ? ? ? ? ? 48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2",
+      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2 CC CC CC CC CC 48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15 ? ? ? ? 48 FF E2",
+      "48 8B 89 ? ? ? ? 48 8B 01 48 8B 80 ? ? ? ? 48 8B 15");
 
   if (adrr && !resourcePackManager && This) {
     auto func = reinterpret_cast<func_t>(adrr);
     if (func) {
-      resourcePackManager = func(This);
-      if (resourcePackManager) {
-        auto vptr = *reinterpret_cast<void***>(resourcePackManager);
-        if (vptr && !IsBadReadPtr(vptr, sizeof(void*) * 4)) {
+      void* resMgr = func(This);
+      if (resMgr && !IsBadReadPtr(resMgr, sizeof(void*))) {
+        auto vptr = *reinterpret_cast<void***>(resMgr);
+        if (vptr && !IsBadReadPtr(vptr, sizeof(void*) * 8)) {
+          resourcePackManager = resMgr;
           ResourcePackManager_load = reinterpret_cast<PFN_ResourcePackManager_load>(vptr[3]);
+          Logger::log("ResourcePackManager resolved: %p", resourcePackManager);
         }
       }
     }
@@ -140,7 +133,7 @@ void initMCHooks() {
   }
 
   TrySigHook(clientInstance_Update,
-             // 1.26.30 / 1.26.40+ (wildcarding stack init, retaining unique 89 D3 48 89 CE)
+             // 1.26.70 / 1.26.30 / 1.26.40+ (wildcarding stack init, retaining unique 89 D3 48 89 CE)
              "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? ? ? ? ? ? ? ? ? 89 D3 48 89 CE",
              "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 85 ? ? ? ? ? ? ? ? 89 D3 48 89 CE 48 8B 01",
              "55 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? ? ? ? ? ? ? ? ? 89 D3 48 89 CE",
@@ -153,7 +146,7 @@ void initMCHooks() {
              "? ? 44 0F B6 FA 48 8B F9 33 DB");
 
   TrySigHook(readFile,
-             // 1.26.30 / 1.26.40+
+             // 1.26.70 / 1.26.30 / 1.26.40+
              "55 41 57 41 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? ? ? ? ? ? ? ? ? 48 89 D6 41 0F 10",
              "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? ? ? ? ? ? ? ? ? 48 89 D6 41 0F 10",
              "55 41 57 41 56 57 53 48 81 EC ? ? ? ? 48 8D AC 24 ? ? ? ? 48 C7 85 ? ? ? ? ? ? ? ? 48 89 D6 41 0F 10 00",
