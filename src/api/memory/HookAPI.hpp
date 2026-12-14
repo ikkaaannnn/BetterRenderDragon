@@ -85,7 +85,7 @@ inline uintptr_t FindSig(const std::string& signature) {
         return 0;
     }
 
-    const auto results = hat::find_all_patterns(parsed.value(), ".text");
+    const auto results = hat::find_all_pattern(parsed.value(), ".text");
     if (results.empty()) {
         Logger::log("failed to find signature %s", signature.c_str());
         return 0;
