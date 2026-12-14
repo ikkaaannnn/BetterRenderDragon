@@ -84,17 +84,6 @@ void initMCPatches() {
   }
 
   // Fix rendering issues on some NVIDIA GPUs
-  // dragon::bgfximpl::toSamplerFlags
-  uint8_t *ptr = FindSignature("0D ? ? ? 08 80 79");
-  if (!ptr) ptr = FindSignature("0D ? ? ? 08 80 78");
-  if (!ptr) ptr = FindSignature("0D 00 00 00 08 80 79");
-  if (!ptr) ptr = FindSignature("81 C8 00 00 00 08");
-
-  if (ptr) {
-    ScopedVP(ptr, 13, PAGE_READWRITE);
-    ptr[4] = 0;
-    Logger::log("Patched toSamplerFlags");
-  } else {
-    Logger::log("Failed to patch dragon::bgfximpl::toSamplerFlags");
-  }
+  // dragon::bgfximpl::toSamplerFlags (disabled to prevent code page corruption on 1.26+)
+  Logger::log("Skipped toSamplerFlags patch");
 }
