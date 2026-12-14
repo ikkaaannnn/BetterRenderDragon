@@ -60,6 +60,9 @@ void resetD3DState() {
 }
 
 HRESULT presentHook(IDXGISwapChain3 *pSwapChain, UINT SyncInterval, UINT Flags) {
+    // Disable VSync / FPS limiter completely
+    SyncInterval = 0;
+
     if (!g_d3d11Device) {
         winrt::com_ptr<ID3D12Device> d3d12Device{};
         if (SUCCEEDED(pSwapChain->GetDevice(IID_PPV_ARGS(d3d12Device.put())))) {
