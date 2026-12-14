@@ -32,11 +32,11 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
       resourcePackManager && ResourcePackManager_load && path) {
     try {
       const std::string p = path->getUtf8CString();
-      if (p.size() >= 13 && p.find("data/renderer/materials/") != std::string::npos &&
+      if (p.size() >= 13 && p.find("materials/") != std::string::npos &&
           strncmp(p.c_str() + p.size() - 13, ".material.bin", 13) == 0) {
 
-        std::string binPath =
-            "renderer/materials/" + p.substr(p.find_last_of('/') + 1);
+        std::string filename = p.substr(p.find_last_of('/') + 1);
+        std::string binPath = "renderer/materials/" + filename;
         ResourceLocation location(binPath);
         std::string out;
 
@@ -46,6 +46,14 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
         if (success && !out.empty() && result) {
           result->assign(out);
           Logger::log("Loaded %s", binPath.c_str());
+        } else {
+          std::string binPath2 = "materials/" + filename;
+          ResourceLocation location2(binPath2);
+          std::string out2;
+          if (ResourcePackManager_load(resourcePackManager, location2, out2) && !out2.empty() && result) {
+            result->assign(out2);
+            Logger::log("Loaded %s", binPath2.c_str());
+          }
         }
       }
     } catch (...) {}
@@ -56,15 +64,17 @@ DeclareHook(readFile, std::string*, void *This, void *retstr,
 DeclareHook(clientInstance_Update, __int64, void *This,
             unsigned __int8 isInitFinished) {
   if (!resourcePackManager && This) {
-    void* resMgr = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(This) + 0x230);
-    if (!resMgr || IsBadReadPtr(resMgr, sizeof(void*))) {
-      resMgr = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(This) + 0x240);
-    }
-    if (resMgr && !IsBadReadPtr(resMgr, sizeof(void*))) {
-      auto vptr = *reinterpret_cast<void***>(resMgr);
-      if (vptr && !IsBadReadPtr(vptr, sizeof(void*) * 8)) {
-        resourcePackManager = resMgr;
-        Logger::log("ResourcePackManager resolved: %p", resourcePackManager);
+    uintptr_t base = reinterpret_cast<uintptr_t>(This);
+    static const size_t offsets[] = {0x230, 0x238, 0x240, 0x1a0, 0x1a8, 0x1b0, 0x2c0, 0x2d8};
+    for (size_t off : offsets) {
+      void* resMgr = *reinterpret_cast<void**>(base + off);
+      if (resMgr && !IsBadReadPtr(resMgr, sizeof(void*))) {
+        auto vptr = *reinterpret_cast<void***>(resMgr);
+        if (vptr && !IsBadReadPtr(vptr, sizeof(void*) * 8)) {
+          resourcePackManager = resMgr;
+          Logger::log("ResourcePackManager resolved at offset 0x%zx: %p", off, resourcePackManager);
+          break;
+        }
       }
     }
   }
@@ -105,7 +115,7 @@ DeclareHook(mce_framebuilder_BgfxFrameBuilder_endFrame, void, uintptr_t This,
 }
 
 // 50/51 1.26
-DeclareHook(HOOK1, bool, int64_t a1) {
+DeclareHook(HOOK1, bool, int4_t a1) {
   if (brd::Options::forceEnableVibrantVisuals && a1) {
     *(bool *)(a1 + 48) = 1;
     *(bool *)(a1 + 49) = 1;
@@ -132,6 +142,14 @@ void initMCHooks() {
           "81 C1 08 03 00 00 E8 ? ? ? ? B8 01 00 00 00 48 83 C4 28 C3");
   if (!reloadMaterial) {
     Logger::log("reloadMaterial not found");
+  }
+
+  ResourcePackManager_load = (PFN_ResourcePackManager_load)FindSignatures(
+      "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 58 01 00 00 48 8D AC 24 80 00 00 00 48 C7 85 D0 00 00 00 FE FF FF FF 48 89 D6 4C",
+      "55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC ? ? 01 00 48 8D AC 24 80 00 00 00 48 C7 85 ? ? 00 00 FE FF FF FF 48 89 D6 4C"
+  );
+  if (ResourcePackManager_load) {
+    Logger::log("ResourcePackManager_load resolved in initMCHooks: %p", ResourcePackManager_load);
   }
 
   TrySigHook(clientInstance_Update,
