@@ -115,7 +115,7 @@ DeclareHook(mce_framebuilder_BgfxFrameBuilder_endFrame, void, uintptr_t This,
 }
 
 // 50/51 1.26
-DeclareHook(HOOK1, bool, int4_t a1) {
+DeclareHook(HOOK1, bool, int64_t a1) {
   if (brd::Options::forceEnableVibrantVisuals && a1) {
     *(bool *)(a1 + 48) = 1;
     *(bool *)(a1 + 49) = 1;
