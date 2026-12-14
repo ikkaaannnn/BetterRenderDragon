@@ -70,24 +70,6 @@ inline uintptr_t FindSig(const std::string &moduleName,
 
 void initMCPatches() {
 
-  // Deferred rendering no longer requires RendererContextD3D12RTX
-  // since 1.19.80, so it can be disabled for better performance
-  // bgfx::d3d12rtx::RendererContextD3D12RTX::init
-  // if (brd::Options::graphicsEnabled &&
-  //     brd::Options::disableRendererContextD3D12RTX) {
-  //   if (auto ptr = FindSignature("83 BF ? 02 00 00 65 ? ? ? ? ? ? ? ? ? ? ? ? "
-  //                                "? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? "
-  //                                "? ? ? ? ? ? ? ? ? ? ? ? ? ? ? 02 00 00 65");
-  //       ptr) {
-  //     // 1.20.30.21 preview
-  //     ScopedVP(ptr, 59, PAGE_READWRITE);
-  //     ptr[6] = 0x7F;
-  //     ptr[58] = 0x7F;
-  //   } else {
-  //     printf("Failed to patch bgfx::d3d12rtx::RendererContextD3D12RTX::init\n");
-  //   }
-  // }
-
   // Bypass VendorID check to support some Intel GPUs
   // bgfx::d3d12::RendererContextD3D12::init
   if (auto ptr = FindSignature("81 BE ? ? ? ? 86 80 00 00"); ptr) {
@@ -113,8 +95,6 @@ void initMCPatches() {
     ptr[4] = 0;
     Logger::log("Patched toSamplerFlags");
   } else {
-    Logger::log("Failed to patch dragon::bgfximpl::toSamplerFlags");
-  }
     Logger::log("Failed to patch dragon::bgfximpl::toSamplerFlags");
   }
 }
